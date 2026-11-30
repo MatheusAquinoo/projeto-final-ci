@@ -1,9 +1,5 @@
 import { Check, Monitor, ShieldCheck, Star, Tag } from 'lucide-react';
-import {
-  CATEGORY_LABELS,
-  calculateAnnualDiscountPercent,
-  formatCurrency,
-} from '../domain/filters';
+import { CATEGORY_LABELS, calculateAnnualDiscountPercent, formatCurrency } from '../domain/filters';
 import type { SubscriptionPlan } from '../types/plan';
 
 interface PlanCardProps {

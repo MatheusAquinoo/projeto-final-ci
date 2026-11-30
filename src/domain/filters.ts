@@ -38,12 +38,7 @@ function matchesSearch(plan: SubscriptionPlan, normalizedQuery: string): boolean
     return true;
   }
 
-  const haystack = [
-    plan.provider,
-    plan.planName,
-    CATEGORY_LABELS[plan.category],
-    ...plan.benefits,
-  ]
+  const haystack = [plan.provider, plan.planName, CATEGORY_LABELS[plan.category], ...plan.benefits]
     .join(' ')
     .toLowerCase();
 
