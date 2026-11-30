@@ -1,23 +1,43 @@
 import { useMemo, useState } from 'react';
+import { ComboSummary } from './components/ComboSummary';
+import { ComparePanel } from './components/ComparePanel';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { PlanCard } from './components/PlanCard';
 import { SearchFilters } from './components/SearchFilters';
 import { SponsoredBanner } from './components/SponsoredBanner';
 import rawPlans from './data/plans.json';
+import { MAX_COMPARE_PLANS } from './domain/calculations';
 import { DEFAULT_FILTERS, filterAndSortPlans } from './domain/filters';
+import { useCombo } from './hooks/useCombo';
 import type { PlanFilters, SubscriptionPlan } from './types/plan';
 
 const PLANS = rawPlans as SubscriptionPlan[];
 
 export function App() {
   const [filters, setFilters] = useState<PlanFilters>(DEFAULT_FILTERS);
+  const {
+    selectedIds,
+    selectedPlans,
+    compareIds,
+    comparedPlans,
+    billingCycle,
+    splitBetween,
+    summary,
+    setBillingCycle,
+    updateSplitBetween,
+    toggleCombo,
+    clearCombo,
+    toggleCompare,
+    clearCompare,
+  } = useCombo(PLANS);
 
   const visiblePlans = useMemo(() => filterAndSortPlans(PLANS, filters), [filters]);
+  const compareLimitReached = compareIds.length >= MAX_COMPARE_PLANS;
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Header />
+      <Header selectedCount={selectedIds.length} compareCount={compareIds.length} />
 
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
         <section className="rounded-2xl bg-indigo-950 px-6 py-8 text-white shadow-sm sm:px-8">
@@ -34,6 +54,19 @@ export function App() {
         </section>
 
         <SponsoredBanner />
+
+        <ComboSummary
+          selectedPlans={selectedPlans}
+          summary={summary}
+          billingCycle={billingCycle}
+          splitBetween={splitBetween}
+          onChangeBillingCycle={setBillingCycle}
+          onChangeSplitBetween={updateSplitBetween}
+          onRemovePlan={toggleCombo}
+          onClear={clearCombo}
+        />
+
+        <ComparePanel plans={comparedPlans} onRemove={toggleCompare} onClear={clearCompare} />
 
         <SearchFilters
           filters={filters}
@@ -62,7 +95,15 @@ export function App() {
           ) : (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
               {visiblePlans.map((plan) => (
-                <PlanCard key={plan.id} plan={plan} />
+                <PlanCard
+                  key={plan.id}
+                  plan={plan}
+                  isInCombo={selectedIds.includes(plan.id)}
+                  isCompared={compareIds.includes(plan.id)}
+                  compareDisabled={compareLimitReached}
+                  onToggleCombo={toggleCombo}
+                  onToggleCompare={toggleCompare}
+                />
               ))}
             </div>
           )}
