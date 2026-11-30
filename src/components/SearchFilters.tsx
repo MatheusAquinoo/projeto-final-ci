@@ -18,12 +18,7 @@ const CATEGORIES: Array<PlanCategory | 'all'> = [
   'produtividade',
 ];
 
-export function SearchFilters({
-  filters,
-  totalResults,
-  onChange,
-  onReset,
-}: SearchFiltersProps) {
+export function SearchFilters({ filters, totalResults, onChange, onReset }: SearchFiltersProps) {
   const hasActiveFilters =
     filters.search.trim() !== '' ||
     filters.category !== 'all' ||
