@@ -1,8 +1,20 @@
+import { useMemo, useState } from 'react';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
+import { PlanCard } from './components/PlanCard';
+import { SearchFilters } from './components/SearchFilters';
 import { SponsoredBanner } from './components/SponsoredBanner';
+import rawPlans from './data/plans.json';
+import { DEFAULT_FILTERS, filterAndSortPlans } from './domain/filters';
+import type { PlanFilters, SubscriptionPlan } from './types/plan';
+
+const PLANS = rawPlans as SubscriptionPlan[];
 
 export function App() {
+  const [filters, setFilters] = useState<PlanFilters>(DEFAULT_FILTERS);
+
+  const visiblePlans = useMemo(() => filterAndSortPlans(PLANS, filters), [filters]);
+
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
@@ -23,11 +35,37 @@ export function App() {
 
         <SponsoredBanner />
 
-        <section
-          id="catalogo"
-          className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500"
-        >
-          Catálogo de planos e simulador de gastos em construção nas próximas entregas.
+        <SearchFilters
+          filters={filters}
+          totalResults={visiblePlans.length}
+          onChange={setFilters}
+          onReset={() => setFilters(DEFAULT_FILTERS)}
+        />
+
+        <section id="catalogo" aria-label="Catálogo de planos">
+          {visiblePlans.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+              <p className="text-base font-semibold text-slate-800">
+                Nenhum plano encontrado com esses filtros.
+              </p>
+              <p className="mt-1 text-sm text-slate-500">
+                Tente limpar os filtros ou aumentar a faixa de preço mensal.
+              </p>
+              <button
+                type="button"
+                onClick={() => setFilters(DEFAULT_FILTERS)}
+                className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              >
+                Redefinir filtros
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {visiblePlans.map((plan) => (
+                <PlanCard key={plan.id} plan={plan} />
+              ))}
+            </div>
+          )}
         </section>
       </main>
 
