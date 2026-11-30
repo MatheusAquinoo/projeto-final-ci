@@ -1,0 +1,186 @@
+[
+  {
+    "id": "cineplus-4k",
+    "provider": "CinePlus",
+    "planName": "Ultra 4K Família",
+    "category": "streaming",
+    "monthlyPrice": 55.9,
+    "annualPrice": 569.9,
+    "maxScreens": 4,
+    "hasAds": false,
+    "rating": 4.8,
+    "benefits": [
+      "Resolução 4K HDR com Dolby Atmos",
+      "Até 4 telas simultâneas",
+      "Downloads offline ilimitados"
+    ],
+    "sponsored": true,
+    "sponsoredLabel": "Parceiro em Destaque"
+  },
+  {
+    "id": "cineplus-padrao-ads",
+    "provider": "CinePlus",
+    "planName": "Padrão com Anúncios",
+    "category": "streaming",
+    "monthlyPrice": 20.9,
+    "annualPrice": 229.9,
+    "maxScreens": 2,
+    "hasAds": true,
+    "rating": 4.1,
+    "benefits": ["Full HD 1080p", "Até 2 telas simultâneas", "Catálogo principal completo"]
+  },
+  {
+    "id": "streambox-prime",
+    "provider": "StreamBox",
+    "planName": "Combo Prime",
+    "category": "streaming",
+    "monthlyPrice": 19.9,
+    "annualPrice": 166.8,
+    "maxScreens": 3,
+    "hasAds": true,
+    "rating": 4.6,
+    "benefits": [
+      "Filmes, séries e esportes ao vivo",
+      "Frete grátis em loja parceira",
+      "Leitura e jogos mensais inclusos"
+    ]
+  },
+  {
+    "id": "maxcinema-sem-anuncios",
+    "provider": "MaxCinema",
+    "planName": "Standard Sem Anúncios",
+    "category": "streaming",
+    "monthlyPrice": 39.9,
+    "annualPrice": 358.8,
+    "maxScreens": 2,
+    "hasAds": false,
+    "rating": 4.7,
+    "benefits": ["Full HD sem interrupções", "30 downloads offline", "Estreias de cinema inclusas"]
+  },
+  {
+    "id": "somlivre-individual",
+    "provider": "SomWave",
+    "planName": "Individual Hi-Fi",
+    "category": "musica",
+    "monthlyPrice": 21.9,
+    "annualPrice": 219.0,
+    "maxScreens": 1,
+    "hasAds": false,
+    "rating": 4.8,
+    "benefits": [
+      "Áudio sem perdas e podcasts",
+      "Modo offline completo",
+      "Playlists personalizadas com IA"
+    ]
+  },
+  {
+    "id": "somlivre-familia",
+    "provider": "SomWave",
+    "planName": "Família (até 6 contas)",
+    "category": "musica",
+    "monthlyPrice": 34.9,
+    "annualPrice": 369.0,
+    "maxScreens": 6,
+    "hasAds": false,
+    "rating": 4.9,
+    "benefits": [
+      "Até 6 perfis independentes",
+      "Controle parental integrado",
+      "Sem anúncios em todos os dispositivos"
+    ]
+  },
+  {
+    "id": "beatcloud-duo",
+    "provider": "BeatCloud",
+    "planName": "Plano Duo",
+    "category": "musica",
+    "monthlyPrice": 27.9,
+    "annualPrice": 299.0,
+    "maxScreens": 2,
+    "hasAds": false,
+    "rating": 4.5,
+    "benefits": ["2 contas separadas", "Mix compartilhado", "Qualidade Lossless"]
+  },
+  {
+    "id": "nuvemdrive-2tb",
+    "provider": "NuvemDrive",
+    "planName": "Família 2 TB",
+    "category": "nuvem",
+    "monthlyPrice": 38.99,
+    "annualPrice": 389.9,
+    "maxScreens": 5,
+    "hasAds": false,
+    "rating": 4.7,
+    "benefits": [
+      "2 TB compartilháveis com até 5 pessoas",
+      "Backup automático de fotos e documentos",
+      "Recursos extras de edição"
+    ],
+    "sponsored": true,
+    "sponsoredLabel": "Oferta Patrocinada"
+  },
+  {
+    "id": "safebox-200gb",
+    "provider": "SafeBox",
+    "planName": "Essencial 200 GB",
+    "category": "nuvem",
+    "monthlyPrice": 11.9,
+    "annualPrice": 119.0,
+    "maxScreens": 2,
+    "hasAds": false,
+    "rating": 4.4,
+    "benefits": [
+      "200 GB de armazenamento criptografado",
+      "Sincronização desktop e mobile",
+      "Histórico de versões de 30 dias"
+    ]
+  },
+  {
+    "id": "playpass-ultimate",
+    "provider": "PlayPass",
+    "planName": "Ultimate Console + PC",
+    "category": "jogos",
+    "monthlyPrice": 59.99,
+    "annualPrice": 649.9,
+    "maxScreens": 2,
+    "hasAds": false,
+    "rating": 4.9,
+    "benefits": [
+      "Mais de 300 jogos no catálogo",
+      "Lançamentos no dia 1 e Cloud Gaming",
+      "Multiplayer online incluso"
+    ]
+  },
+  {
+    "id": "arcadeclub-pc",
+    "provider": "ArcadeClub",
+    "planName": "PC Indie & Clássicos",
+    "category": "jogos",
+    "monthlyPrice": 29.9,
+    "annualPrice": 299.0,
+    "maxScreens": 1,
+    "hasAds": false,
+    "rating": 4.5,
+    "benefits": [
+      "Catálogo curado de jogos indie",
+      "Descontos exclusivos na loja",
+      "Sem anúncios ou microtransações obrigatórias"
+    ]
+  },
+  {
+    "id": "worksuite-pro",
+    "provider": "WorkSuite",
+    "planName": "Pro + Assistente IA",
+    "category": "produtividade",
+    "monthlyPrice": 45.0,
+    "annualPrice": 432.0,
+    "maxScreens": 5,
+    "hasAds": false,
+    "rating": 4.6,
+    "benefits": [
+      "Editores de texto, planilhas e apresentações",
+      "1 TB em nuvem por usuário",
+      "Resumo automático de documentos"
+    ]
+  }
+]
