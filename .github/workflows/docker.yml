@@ -64,7 +64,7 @@ jobs:
           echo "Smoke test do container concluído com sucesso!"
 
       - name: Scan de vulnerabilidades da imagem (Trivy)
-        uses: aquasecurity/trivy-action@0.30.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: plano-certo:ci-scan
           format: table
