@@ -1,0 +1,91 @@
+name: CD — GitHub Pages
+
+on:
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy da SPA no GitHub Pages
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main'
+      )
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Baixar artefato validado pelo pipeline de CI
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          name: plano-certo-dist
+          path: dist
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Checkout do código (execução manual)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22 (execução manual)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências e gerar build (execução manual)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH || '/projeto-final-ci/' }}
+        run: |
+          npm ci
+          npm run build
+
+      - name: Validar presença do artefato antes da publicação
+        run: |
+          test -f dist/index.html
+          ls -la dist
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Empacotar artefato para GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Publicar aplicação no GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Registrar resumo do deploy
+        run: |
+          {
+            echo "### Deploy concluído no GitHub Pages"
+            echo ""
+            echo "- **URL pública:** ${{ steps.deployment.outputs.page_url }}"
+            echo "- **Evento disparador:** \`${{ github.event_name }}\`"
+            if [ "${{ github.event_name }}" = "workflow_run" ]; then
+              echo "- **Artefato reutilizado da execução CI:** \`#${{ github.event.workflow_run.id }}\` (sem rebuild)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
