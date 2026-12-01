@@ -1,0 +1,169 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  quality:
+    name: Qualidade e Análise Estática
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências (lockfile estrito)
+        run: npm ci
+
+      - name: Verificar formatação (Prettier)
+        run: npm run format:check
+
+      - name: Executar Lint e Análise Estática (ESLint + SonarJS + jsx-a11y)
+        run: npm run lint
+
+      - name: Verificar tipagem estática (TypeScript)
+        run: npm run typecheck
+
+  test:
+    name: Testes e Cobertura
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências (lockfile estrito)
+        run: npm ci
+
+      - name: Executar testes automatizados com gate de cobertura (>= 80%)
+        run: npm run test:coverage
+
+      - name: Publicar resumo de cobertura no Job Summary
+        if: always() && hashFiles('coverage/coverage-summary.json') != ''
+        run: |
+          node -e '
+            const fs = require("fs");
+            const data = JSON.parse(fs.readFileSync("coverage/coverage-summary.json", "utf8")).total;
+            const lines = [
+              "### Cobertura de Testes (Vitest v8)",
+              "",
+              "| Métrica | Cobertura | Mínimo Exigido |",
+              "| --- | --- | --- |",
+              `| Statements | **${data.statements.pct}%** (${data.statements.covered}/${data.statements.total}) | 80% |`,
+              `| Branches | **${data.branches.pct}%** (${data.branches.covered}/${data.branches.total}) | 80% |`,
+              `| Functions | **${data.functions.pct}%** (${data.functions.covered}/${data.functions.total}) | 80% |`,
+              `| Lines | **${data.lines.pct}%** (${data.lines.covered}/${data.lines.total}) | 80% |`,
+            ];
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+          '
+
+      - name: Publicar artefato do relatório de cobertura
+        if: always() && hashFiles('coverage/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 14
+
+  security:
+    name: Segurança (Deps, Secrets e SBOM)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout completo do histórico (para Secret Scanning)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências (lockfile estrito)
+        run: npm ci
+
+      - name: Auditar vulnerabilidades em dependências (npm audit)
+        run: npm audit --audit-level=high
+
+      - name: Revisar novas dependências no Pull Request
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+
+      - name: Secret Scanning (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Gerar SBOM SPDX (Supply Chain)
+        run: npm sbom --sbom-format spdx > sbom.spdx.json
+
+      - name: Publicar artefato SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-spdx
+          path: sbom.spdx.json
+          retention-days: 14
+
+  build:
+    name: Build e Artefato
+    needs: [quality, test, security]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências (lockfile estrito)
+        run: npm ci
+
+      - name: Gerar build de produção da SPA
+        env:
+          VITE_BASE_PATH: ${{ vars.VITE_BASE_PATH || '/projeto-final-ci/' }}
+        run: npm run build
+
+      - name: Validar artefato gerado e registrar manifesto SHA-256
+        run: |
+          test -f dist/index.html
+          {
+            echo "### Artefato de Build (\`dist/\`)"
+            echo ""
+            echo '```text'
+            find dist -type f | sort | xargs sha256sum
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar artefato de build (dist)
+        uses: actions/upload-artifact@v4
+        with:
+          name: plano-certo-dist
+          path: dist/
+          retention-days: 14
