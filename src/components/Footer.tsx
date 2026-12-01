@@ -1,4 +1,4 @@
-const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '0.2.0';
+const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? '1.0.0';
 
 export function Footer() {
   return (
