@@ -15,7 +15,7 @@ describe('PlanoCerto SPA integration', () => {
     expect(screen.getByLabelText('Espaço publicitário')).toBeInTheDocument();
     expect(screen.getByText('12')).toBeInTheDocument();
     expect(screen.getByText('Ultra 4K Família')).toBeInTheDocument();
-    expect(screen.getByText('v0.2.0')).toBeInTheDocument();
+    expect(screen.getByText('v1.0.0')).toBeInTheDocument();
   });
 
   it('filters by search query, handles empty state and resets filters', async () => {
