@@ -1,0 +1,197 @@
+name: Monitoramento Pós-Deploy
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: 'URL opcional para testar o health check (padrão: APP_PUBLIC_URL)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  health-check:
+    name: Health Check da Aplicação Publicada
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar disponibilidade, latência e conteúdo HTML (até 3 tentativas)
+        id: check
+        env:
+          TARGET_URL: >-
+            ${{ inputs.target_url || vars.APP_PUBLIC_URL || 'https://matheusaquinoo.github.io/projeto-final-ci/' }}
+          EXPECTED_MARKER: 'PlanoCerto'
+          MAX_ATTEMPTS: '3'
+          RETRY_DELAY_SECONDS: '5'
+        run: |
+          set +e
+          status="unhealthy"
+          http_code="000"
+          latency_ms="0"
+          has_title="false"
+          has_root="false"
+          attempt=1
+
+          while [ "$attempt" -le "$MAX_ATTEMPTS" ]; do
+            body_file=$(mktemp)
+            metrics=$(curl -sS -L --max-time 15 -o "$body_file" -w "%{http_code} %{time_total}" "$TARGET_URL" 2>/dev/null)
+            curl_exit=$?
+            http_code=$(echo "$metrics" | awk '{print $1}')
+            time_total=$(echo "$metrics" | awk '{print $2}')
+
+            if [ -z "$http_code" ]; then
+              http_code="000"
+            fi
+
+            if [ -n "$time_total" ]; then
+              latency_ms=$(awk -v t="$time_total" 'BEGIN { printf "%.0f", t * 1000 }')
+            else
+              latency_ms="0"
+            fi
+
+            if grep -q "$EXPECTED_MARKER" "$body_file"; then
+              has_title="true"
+            else
+              has_title="false"
+            fi
+
+            if grep -q 'id="root"' "$body_file"; then
+              has_root="true"
+            else
+              has_root="false"
+            fi
+
+            rm -f "$body_file"
+
+            echo "Tentativa $attempt/$MAX_ATTEMPTS -> HTTP=$http_code | latencia=${latency_ms}ms | marker=$has_title | root=$has_root | curl_exit=$curl_exit"
+
+            if [ "$curl_exit" -eq 0 ] && [ "$http_code" -eq 200 ] && [ "$has_title" = "true" ] && [ "$has_root" = "true" ]; then
+              status="healthy"
+              break
+            fi
+
+            if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
+              sleep "$RETRY_DELAY_SECONDS"
+            fi
+            attempt=$((attempt + 1))
+          done
+
+          checked_at=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          {
+            echo "status=$status"
+            echo "target_url=$TARGET_URL"
+            echo "http_code=$http_code"
+            echo "latency_ms=$latency_ms"
+            echo "has_title=$has_title"
+            echo "has_root=$has_root"
+            echo "attempts=$attempt"
+            echo "checked_at=$checked_at"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Monitoramento Pós-Deploy — PlanoCerto"
+            echo ""
+            echo "| Indicador | Resultado |"
+            echo "| --- | --- |"
+            echo "| **Status** | $([ "$status" = "healthy" ] && echo "Disponível (healthy)" || echo "Indisponível (unhealthy)") |"
+            echo "| **URL monitorada** | $TARGET_URL |"
+            echo "| **HTTP Status** | \`$http_code\` |"
+            echo "| **Latência** | \`${latency_ms} ms\` |"
+            echo "| **Conteúdo esperado (\`PlanoCerto\`)** | \`$has_title\` |"
+            echo "| **Container SPA (\`id=\"root\"\` )** | \`$has_root\` |"
+            echo "| **Tentativas** | \`$attempt/$MAX_ATTEMPTS\` |"
+            echo "| **Verificado em (UTC)** | \`$checked_at\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Abrir ou atualizar GitHub Issue em caso de indisponibilidade
+        if: steps.check.outputs.status != 'healthy'
+        uses: actions/github-script@v7
+        env:
+          TARGET_URL: ${{ steps.check.outputs.target_url }}
+          HTTP_CODE: ${{ steps.check.outputs.http_code }}
+          LATENCY_MS: ${{ steps.check.outputs.latency_ms }}
+          CHECKED_AT: ${{ steps.check.outputs.checked_at }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const url = process.env.TARGET_URL;
+            const httpCode = process.env.HTTP_CODE;
+            const latency = process.env.LATENCY_MS;
+            const checkedAt = process.env.CHECKED_AT;
+
+            const existing = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: 'open',
+              labels: 'monitoring,incident',
+            });
+
+            const details = [
+              '### Falha detectada pelo monitoramento pós-deploy',
+              '',
+              `- **URL:** ${url}`,
+              `- **HTTP Status:** \`${httpCode}\``,
+              `- **Latência:** \`${latency} ms\``,
+              `- **Verificado em (UTC):** \`${checkedAt}\``,
+              `- **Execução do workflow:** ${runUrl}`,
+            ].join('\n');
+
+            if (existing.data.length > 0) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: existing.data[0].number,
+                body: `Indisponibilidade persistente detectada em nova verificação:\n\n${details}`,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner,
+                repo,
+                title: `[Incidente] Aplicação PlanoCerto indisponível (HTTP ${httpCode})`,
+                body: details,
+                labels: ['monitoring', 'incident'],
+              });
+            }
+
+      - name: Fechar Issue de incidente automaticamente quando o serviço recuperar
+        if: steps.check.outputs.status == 'healthy'
+        uses: actions/github-script@v7
+        env:
+          CHECKED_AT: ${{ steps.check.outputs.checked_at }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const checkedAt = process.env.CHECKED_AT;
+            const existing = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: 'open',
+              labels: 'monitoring,incident',
+            });
+
+            for (const issue of existing.data) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: issue.number,
+                body: `Serviço restabelecido com sucesso (HTTP 200 e conteúdo SPA validado) em \`${checkedAt}\`.\nExecução: ${runUrl}`,
+              });
+              await github.rest.issues.update({
+                owner,
+                repo,
+                issue_number: issue.number,
+                state: 'closed',
+              });
+            }
+
+      - name: Falhar job se a aplicação estiver indisponível
+        if: steps.check.outputs.status != 'healthy'
+        run: |
+          echo "::error::Aplicação publicada indisponível (HTTP=${{ steps.check.outputs.http_code }})"
+          exit 1
